@@ -8,6 +8,10 @@ import {
   upsertCountries,
 } from './database/country-repository.ts';
 import { syncMoviesFromDiscover } from './database/movie.ts';
+import {
+  parseMoviesCsv,
+  upsertMoviesFromCsvRecords,
+} from './database/movie-csv.ts';
 import { openMoviesDatabase } from './database/schema.ts';
 import { parseGenresCsv } from './database/genre-csv-parser.ts';
 import {
@@ -121,6 +125,24 @@ export function cleanGenresFromDatabase(path = defaultDatabasePath): {
   }
 }
 
+export function addMoviesFromCsv(
+  csvPath: string,
+  path = defaultDatabasePath,
+): { importedCount: number; databasePath: string } {
+  const records = parseMoviesCsv(readFileSync(csvPath, 'utf8'));
+  const databasePath = resolve(path);
+  const database = openMoviesDatabase(databasePath);
+
+  try {
+    return {
+      importedCount: upsertMoviesFromCsvRecords(database, records),
+      databasePath,
+    };
+  } finally {
+    database.close();
+  }
+}
+
 export function createProgram(): Command {
   const program = new Command();
 
@@ -175,6 +197,18 @@ export function createProgram(): Command {
       const result = removeUnusedCountries(path);
       console.log(
         `Removed ${result.countryCount} unused ${result.countryCount === 1 ? 'country' : 'countries'} from ${result.databasePath}`,
+      );
+    });
+
+  program
+    .command('add-movies')
+    .description('Import or update movies from a CSV file.')
+    .argument('<csv-file>', 'CSV file using the data/movies.csv columns')
+    .action((csvFile: string) => {
+      const { path } = program.opts<{ path: string }>();
+      const { importedCount, databasePath } = addMoviesFromCsv(csvFile, path);
+      console.log(
+        `Imported ${importedCount} ${importedCount === 1 ? 'movie' : 'movies'} into ${databasePath}`,
       );
     });
 

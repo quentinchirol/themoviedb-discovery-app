@@ -13,6 +13,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addGenresFromCsv,
+  addMoviesFromCsv,
   cleanGenresFromDatabase,
   createProgram,
   importCountries,
@@ -25,6 +26,9 @@ import { listGenres, upsertGenres } from './database/genre-repository.ts';
 const cliPath = fileURLToPath(new URL('./backend-cli.ts', import.meta.url));
 const sampleGenresCsvPath = fileURLToPath(
   new URL('../../data/genres.csv', import.meta.url),
+);
+const sampleMoviesCsvPath = fileURLToPath(
+  new URL('../../data/movies.csv', import.meta.url),
 );
 let temporaryDirectory = '';
 let originalWorkingDirectory = '';
@@ -704,5 +708,95 @@ describe('backend CLI', () => {
       process.argv = originalArgv;
       log.mockRestore();
     }
+  });
+
+  it('imports the sample movies CSV once the genres are known', () => {
+    temporaryDirectory = mkdtempSync(join(tmpdir(), 'backend-cli-'));
+    const databasePath = join(temporaryDirectory, 'movies.sqlite');
+    addGenresFromCsv(sampleGenresCsvPath, databasePath);
+
+    expect(addMoviesFromCsv(sampleMoviesCsvPath, databasePath)).toEqual({
+      importedCount: 10,
+      databasePath,
+    });
+    expect(addMoviesFromCsv(sampleMoviesCsvPath, databasePath)).toEqual({
+      importedCount: 10,
+      databasePath,
+    });
+
+    const database = new DatabaseSync(databasePath);
+    try {
+      expect(
+        database.prepare('SELECT COUNT(*) AS count FROM movies').get()?.count,
+      ).toBe(10);
+      expect(
+        database
+          .prepare(
+            'SELECT country_code FROM movie_production_countries WHERE movie_id = 713704 ORDER BY country_code',
+          )
+          .all(),
+      ).toEqual([
+        { country_code: 'IE' },
+        { country_code: 'NZ' },
+        { country_code: 'US' },
+      ]);
+    } finally {
+      database.close();
+    }
+  });
+
+  it('runs add-movies on the selected database and reports singular and plural counts', () => {
+    temporaryDirectory = mkdtempSync(join(tmpdir(), 'backend-cli-'));
+    const databasePath = join(temporaryDirectory, 'custom', 'movies.sqlite');
+    const csvPath = join(temporaryDirectory, 'movies.csv');
+    const header =
+      'id,title,original_title,original_language,overview,release_date,popularity,vote_average,vote_count,poster_path,backdrop_path,runtime,budget,revenue,genres,production_countries';
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    try {
+      writeFileSync(csvPath, `${header}\n1,Film,Film,,,,,,,,,,,,,\n`);
+      createProgram().parse(['--path', databasePath, 'add-movies', csvPath], {
+        from: 'user',
+      });
+      expect(log).toHaveBeenLastCalledWith(
+        `Imported 1 movie into ${databasePath}`,
+      );
+
+      writeFileSync(
+        csvPath,
+        `${header}\n1,Film,Film,,,,,,,,,,,,,\n2,Autre,Other,,,,,,,,,,,,,\n`,
+      );
+      createProgram().parse(['--path', databasePath, 'add-movies', csvPath], {
+        from: 'user',
+      });
+      expect(log).toHaveBeenLastCalledWith(
+        `Imported 2 movies into ${databasePath}`,
+      );
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('validates the movies CSV before creating the database', () => {
+    temporaryDirectory = mkdtempSync(join(tmpdir(), 'backend-cli-'));
+    const csvPath = join(temporaryDirectory, 'movies.csv');
+    const databasePath = join(temporaryDirectory, 'not-created.sqlite');
+    writeFileSync(csvPath, 'id,title\n1,Film\n');
+
+    expect(() => addMoviesFromCsv(csvPath, databasePath)).toThrow(
+      'Movies CSV header must contain exactly',
+    );
+    expect(existsSync(databasePath)).toBe(false);
+  });
+
+  it('closes the database and imports nothing when a genre is unknown', () => {
+    temporaryDirectory = mkdtempSync(join(tmpdir(), 'backend-cli-'));
+    const databasePath = join(temporaryDirectory, 'movies.sqlite');
+
+    expect(() => addMoviesFromCsv(sampleMoviesCsvPath, databasePath)).toThrow(
+      'import genres before movies',
+    );
+    rmSync(databasePath);
+    expect(existsSync(databasePath)).toBe(false);
   });
 });
