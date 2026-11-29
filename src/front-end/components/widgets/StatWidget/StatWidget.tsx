@@ -15,6 +15,10 @@ export interface StatWidgetProps {
   value?: string | null;
   /** Unit displayed after the value, for example `films` or `min`. */
   unit?: string;
+  /** Displays the value as text (a name) rather than a large number. */
+  textValue?: boolean;
+  /** Optional secondary line displayed under the value, such as a count. */
+  detail?: string;
   /** Message displayed when the data is ready but no value is known. */
   emptyMessage: string;
   /** Message displayed in the error state. */
@@ -30,6 +34,8 @@ export default function StatWidget({
   status,
   value,
   unit,
+  detail,
+  textValue = false,
   emptyMessage,
   errorMessage = DEFAULT_ERROR_MESSAGE,
 }: StatWidgetProps) {
@@ -68,10 +74,17 @@ export default function StatWidget({
       return <p className="stat-widget-message">{emptyMessage}</p>;
     }
     return (
-      <p className="stat-widget-value">
-        <span className="stat-widget-number">{value}</span>
-        {unit && <span className="stat-widget-unit"> {unit}</span>}
-      </p>
+      <>
+        <p className="stat-widget-value">
+          <span
+            className={`stat-widget-number${textValue ? ' stat-widget-text' : ''}`}
+          >
+            {value}
+          </span>
+          {unit && <span className="stat-widget-unit"> {unit}</span>}
+        </p>
+        {detail && <p className="stat-widget-detail">{detail}</p>}
+      </>
     );
   }
 }
