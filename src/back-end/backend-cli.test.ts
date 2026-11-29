@@ -6,10 +6,14 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  addGenresFromCsv,
+  cleanGenresFromDatabase,
+  createProgram,
   importCountries,
   initializeDatabase,
   removeUnusedCountries,
 } from './backend-cli.ts';
+import { listGenres, upsertGenres } from './database/genre-repository.ts';
 
 const cliPath = fileURLToPath(new URL('./backend-cli.ts', import.meta.url));
 const sampleGenresCsvPath = fileURLToPath(
