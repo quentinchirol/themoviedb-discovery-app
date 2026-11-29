@@ -173,6 +173,20 @@ export const WithoutWidgets: Story = {};
 
 Pour un widget, ajoutez un export par état à visualiser (chargement, erreur, données vides, données disponibles…) en renseignant ses `args`. Les styles globaux (`global.css`, `app.css`) sont chargés automatiquement par `.storybook/preview.tsx`. Les fichiers `*.stories.tsx` sont exclus de la couverture des tests.
 
+### Widgets du tableau de bord
+
+Les widgets sont dans `src/front-end/components/widgets/`. Ils s'appuient sur `StatWidget`, qui affiche un libellé, une valeur et son unité, et gère les états communs :
+
+| Propriété      | Type                              | Description                                                           |
+| -------------- | --------------------------------- | --------------------------------------------------------------------- |
+| `status`       | `'loading' \| 'error' \| 'ready'` | État des données.                                                     |
+| `value`        | `string \| null`                  | Valeur déjà formatée ; `null` signifie qu'aucune valeur n'est connue. |
+| `unit`         | `string`                          | Unité affichée après la valeur (`films`, `min`…).                     |
+| `emptyMessage` | `string`                          | Message affiché quand les données sont prêtes mais sans valeur.       |
+| `errorMessage` | `string`                          | Message d'erreur (par défaut « Impossible de charger les données. »). |
+
+`MoviesCountWidget` (« Films en base ») reçoit `status`, `count` (nombre de films, `null` si inconnu) et un `errorMessage` facultatif. Le nombre est formaté en français ; `0` est une valeur valide, distincte d'un nombre inconnu. Ses états (nominal, un film, base vide, nombre inconnu, chargement, erreur) sont visibles dans Storybook sous « Widgets / Films en base ».
+
 ## Vérifications
 
 ```sh
