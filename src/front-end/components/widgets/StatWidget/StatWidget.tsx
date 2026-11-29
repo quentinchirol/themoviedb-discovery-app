@@ -1,8 +1,7 @@
-import { useId } from 'react';
+import WidgetFrame, { type WidgetStatus } from '../WidgetFrame/WidgetFrame';
 import './StatWidget.css';
 
-/** Loading state of a dashboard widget's data. */
-export type WidgetStatus = 'loading' | 'error' | 'ready';
+export type { WidgetStatus };
 
 export interface StatWidgetProps {
   /** Widget label, displayed as its heading. */
@@ -25,8 +24,6 @@ export interface StatWidgetProps {
   errorMessage?: string;
 }
 
-const DEFAULT_ERROR_MESSAGE = 'Impossible de charger les données.';
-
 /** Generic dashboard widget displaying a single value and its unit. */
 export default function StatWidget({
   title,
@@ -37,54 +34,26 @@ export default function StatWidget({
   detail,
   textValue = false,
   emptyMessage,
-  errorMessage = DEFAULT_ERROR_MESSAGE,
+  errorMessage,
 }: StatWidgetProps) {
-  const titleId = useId();
-
   return (
-    <article
-      className="stat-widget"
-      aria-labelledby={titleId}
-      aria-busy={status === 'loading'}
+    <WidgetFrame
+      title={title}
+      subtitle={subtitle}
+      status={status}
+      hasData={value !== null && value !== undefined}
+      emptyMessage={emptyMessage}
+      errorMessage={errorMessage}
     >
-      <h3 id={titleId} className="stat-widget-title">
-        {title}
-      </h3>
-      {subtitle && <p className="stat-widget-subtitle">{subtitle}</p>}
-      {renderContent()}
-    </article>
+      <p className="stat-widget-value">
+        <span
+          className={`stat-widget-number${textValue ? ' stat-widget-text' : ''}`}
+        >
+          {value}
+        </span>
+        {unit && <span className="stat-widget-unit"> {unit}</span>}
+      </p>
+      {detail && <p className="stat-widget-detail">{detail}</p>}
+    </WidgetFrame>
   );
-
-  function renderContent() {
-    if (status === 'loading') {
-      return (
-        <p className="stat-widget-message" role="status">
-          Chargement…
-        </p>
-      );
-    }
-    if (status === 'error') {
-      return (
-        <p className="stat-widget-message stat-widget-error" role="alert">
-          {errorMessage}
-        </p>
-      );
-    }
-    if (value === null || value === undefined) {
-      return <p className="stat-widget-message">{emptyMessage}</p>;
-    }
-    return (
-      <>
-        <p className="stat-widget-value">
-          <span
-            className={`stat-widget-number${textValue ? ' stat-widget-text' : ''}`}
-          >
-            {value}
-          </span>
-          {unit && <span className="stat-widget-unit"> {unit}</span>}
-        </p>
-        {detail && <p className="stat-widget-detail">{detail}</p>}
-      </>
-    );
-  }
 }

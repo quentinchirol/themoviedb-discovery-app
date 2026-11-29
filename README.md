@@ -195,6 +195,22 @@ Les widgets sont dans `src/front-end/components/widgets/`. Ils s'appuient sur `S
 
 `TopCountryWidget` (« Pays le plus représenté ») reçoit `status`, `countryName` (nom du pays fourni, `null` si aucun pays de production n'est connu), `movieCount` (nombre de films de ce pays, déjà calculé en amont) et un `errorMessage` facultatif. Le composant ne recompte pas les coproductions : il affiche l'effectif fourni, au format français avec l'unité `film` ou `films`. Les noms longs passent à la ligne pour rester lisibles. Storybook présente le cas nominal (United States of America, 725 films), un nom long, aucun pays connu, chargement et erreur sous « Widgets / Pays le plus représenté ».
 
+#### Cartes de film
+
+Les cartes qui mettent un film en avant s'appuient sur `MovieHighlightWidget`. Il partage avec `StatWidget` le cadre commun `WidgetFrame` (libellé, chargement, erreur, absence de données) et affiche l'affiche, le titre, l'année et un indicateur :
+
+| Propriété              | Type                                           | Description                                                            |
+| ---------------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |
+| `movie`                | `{ title, releaseYear?, posterPath? } \| null` | Film mis en avant ; `null` quand aucun film n'est éligible.            |
+| `metric`               | `string \| null`                               | Indicateur déjà formaté ; `null` quand il est inconnu.                 |
+| `metricUnit`           | `string`                                       | Unité ou échelle de l'indicateur (par exemple `/ 10`).                 |
+| `metricLabel`          | `string`                                       | Nom de l'indicateur, lu par les lecteurs d'écran (par exemple `Note`). |
+| `unknownMetricMessage` | `string`                                       | Message affiché à la place d'un indicateur inconnu.                    |
+
+L'affiche est chargée depuis `https://image.tmdb.org/t/p/w185{posterPath}`. Une affiche absente ou qui ne se charge pas est remplacée par un bloc « Affiche indisponible » accessible. Une année inconnue affiche « Année inconnue » et les titres longs passent à la ligne.
+
+`TopRatedMovieWidget` (« Film le mieux noté ») reçoit `status`, `movie` (`{ title, releaseYear, posterPath, rating }`, déjà sélectionné en amont, ou `null` si aucun film n'est noté) et un `errorMessage` facultatif. La note est affichée avec une décimale et l'échelle `/ 10` (par exemple « 9,1 / 10 ») ; une note absente ou hors de 0 à 10 affiche « Note inconnue ». Storybook présente le cas nominal, une affiche absente (avec un titre long et une année inconnue), aucun film noté, chargement et erreur sous « Widgets / Film le mieux noté ».
+
 ## Vérifications
 
 ```sh
