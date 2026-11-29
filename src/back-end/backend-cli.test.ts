@@ -1,5 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,9 +13,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addGenresFromCsv,
+  addMoviesFromCsv,
   cleanGenresFromDatabase,
   createProgram,
   importCountries,
+  importMovies,
   initializeDatabase,
   removeUnusedCountries,
 } from './backend-cli.ts';
@@ -18,6 +26,9 @@ import { listGenres, upsertGenres } from './database/genre-repository.ts';
 const cliPath = fileURLToPath(new URL('./backend-cli.ts', import.meta.url));
 const sampleGenresCsvPath = fileURLToPath(
   new URL('../../data/genres.csv', import.meta.url),
+);
+const sampleMoviesCsvPath = fileURLToPath(
+  new URL('../../data/movies.csv', import.meta.url),
 );
 let temporaryDirectory = '';
 let originalWorkingDirectory = '';
@@ -350,6 +361,109 @@ describe('backend CLI', () => {
     }
   });
 
+  it('synchronizes Discover movies into the selected CSV and SQLite database', async () => {
+    temporaryDirectory = mkdtempSync(join(tmpdir(), 'backend-cli-'));
+    const csvPath = join(temporaryDirectory, 'output', 'movies.csv');
+    const databasePath = join(temporaryDirectory, 'custom', 'movies.sqlite');
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ results: [{ id: 42 }], total_pages: 1 })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 42,
+            title: 'Movie',
+            original_title: 'Movie',
+            genres: [{ id: 18, name: 'Drama' }],
+            production_countries: [{ iso_3166_1: 'FR', name: 'France' }],
+          }),
+        ),
+      );
+
+    await expect(
+      importMovies('2024', databasePath, csvPath, 1, 'test-token', fetcher),
+    ).resolves.toEqual({
+      databasePath,
+      csvPath,
+      movieCount: 1,
+    });
+
+    const database = new DatabaseSync(databasePath);
+    try {
+      expect(
+        database.prepare('SELECT tmdb_id, title FROM movies').all(),
+      ).toEqual([{ tmdb_id: 42, title: 'Movie' }]);
+      expect(readFileSync(csvPath, 'utf8')).toContain('42,Movie,Movie');
+    } finally {
+      database.close();
+    }
+  });
+
+  it('runs the sync-movies CLI command with the configured TMDB token', async () => {
+    temporaryDirectory = mkdtempSync(join(tmpdir(), 'backend-cli-'));
+    const csvPath = join(temporaryDirectory, 'movies.csv');
+    const databasePath = join(temporaryDirectory, 'movies.sqlite');
+    const originalArgv = process.argv;
+    process.argv = [
+      process.execPath,
+      cliPath,
+      '--path',
+      databasePath,
+      'sync-movies',
+      '2024',
+      '--csv',
+      csvPath,
+      '--pages',
+      '1',
+    ];
+    vi.resetModules();
+    vi.doMock('./utils/config.ts', () => ({ tmdbAccessToken: 'test-token' }));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ results: [{ id: 42 }], total_pages: 1 }),
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              id: 42,
+              title: 'Movie',
+              original_title: 'Movie',
+              genres: [],
+              production_countries: [],
+            }),
+          ),
+        ),
+    );
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    try {
+      await import('./backend-cli.ts');
+      expect(log).toHaveBeenCalledWith(
+        `Synchronized 1 movies into ${csvPath} and ${databasePath}`,
+      );
+      const database = new DatabaseSync(databasePath);
+      try {
+        expect(database.prepare('SELECT tmdb_id FROM movies').all()).toEqual([
+          { tmdb_id: 42 },
+        ]);
+      } finally {
+        database.close();
+      }
+    } finally {
+      process.argv = originalArgv;
+      log.mockRestore();
+      vi.unstubAllGlobals();
+      vi.doUnmock('./utils/config.ts');
+    }
+  });
+
   it('validates the CSV before creating the database', () => {
     temporaryDirectory = mkdtempSync(join(tmpdir(), 'backend-cli-'));
     const csvPath = join(temporaryDirectory, 'invalid.csv');
@@ -594,5 +708,95 @@ describe('backend CLI', () => {
       process.argv = originalArgv;
       log.mockRestore();
     }
+  });
+
+  it('imports the sample movies CSV once the genres are known', () => {
+    temporaryDirectory = mkdtempSync(join(tmpdir(), 'backend-cli-'));
+    const databasePath = join(temporaryDirectory, 'movies.sqlite');
+    addGenresFromCsv(sampleGenresCsvPath, databasePath);
+
+    expect(addMoviesFromCsv(sampleMoviesCsvPath, databasePath)).toEqual({
+      importedCount: 10,
+      databasePath,
+    });
+    expect(addMoviesFromCsv(sampleMoviesCsvPath, databasePath)).toEqual({
+      importedCount: 10,
+      databasePath,
+    });
+
+    const database = new DatabaseSync(databasePath);
+    try {
+      expect(
+        database.prepare('SELECT COUNT(*) AS count FROM movies').get()?.count,
+      ).toBe(10);
+      expect(
+        database
+          .prepare(
+            'SELECT country_code FROM movie_production_countries WHERE movie_id = 713704 ORDER BY country_code',
+          )
+          .all(),
+      ).toEqual([
+        { country_code: 'IE' },
+        { country_code: 'NZ' },
+        { country_code: 'US' },
+      ]);
+    } finally {
+      database.close();
+    }
+  });
+
+  it('runs add-movies on the selected database and reports singular and plural counts', () => {
+    temporaryDirectory = mkdtempSync(join(tmpdir(), 'backend-cli-'));
+    const databasePath = join(temporaryDirectory, 'custom', 'movies.sqlite');
+    const csvPath = join(temporaryDirectory, 'movies.csv');
+    const header =
+      'id,title,original_title,original_language,overview,release_date,popularity,vote_average,vote_count,poster_path,backdrop_path,runtime,budget,revenue,genres,production_countries';
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    try {
+      writeFileSync(csvPath, `${header}\n1,Film,Film,,,,,,,,,,,,,\n`);
+      createProgram().parse(['--path', databasePath, 'add-movies', csvPath], {
+        from: 'user',
+      });
+      expect(log).toHaveBeenLastCalledWith(
+        `Imported 1 movie into ${databasePath}`,
+      );
+
+      writeFileSync(
+        csvPath,
+        `${header}\n1,Film,Film,,,,,,,,,,,,,\n2,Autre,Other,,,,,,,,,,,,,\n`,
+      );
+      createProgram().parse(['--path', databasePath, 'add-movies', csvPath], {
+        from: 'user',
+      });
+      expect(log).toHaveBeenLastCalledWith(
+        `Imported 2 movies into ${databasePath}`,
+      );
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('validates the movies CSV before creating the database', () => {
+    temporaryDirectory = mkdtempSync(join(tmpdir(), 'backend-cli-'));
+    const csvPath = join(temporaryDirectory, 'movies.csv');
+    const databasePath = join(temporaryDirectory, 'not-created.sqlite');
+    writeFileSync(csvPath, 'id,title\n1,Film\n');
+
+    expect(() => addMoviesFromCsv(csvPath, databasePath)).toThrow(
+      'Movies CSV header must contain exactly',
+    );
+    expect(existsSync(databasePath)).toBe(false);
+  });
+
+  it('closes the database and imports nothing when a genre is unknown', () => {
+    temporaryDirectory = mkdtempSync(join(tmpdir(), 'backend-cli-'));
+    const databasePath = join(temporaryDirectory, 'movies.sqlite');
+
+    expect(() => addMoviesFromCsv(sampleMoviesCsvPath, databasePath)).toThrow(
+      'import genres before movies',
+    );
+    rmSync(databasePath);
+    expect(existsSync(databasePath)).toBe(false);
   });
 });

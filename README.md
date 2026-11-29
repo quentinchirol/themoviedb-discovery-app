@@ -100,6 +100,24 @@ node src/back-end/backend-cli.ts --path ./data/custom-movies.sqlite clean-countr
 
 Un fichier CSV d'exemple est disponible dans [data/countries.csv](./data/countries.csv).
 
+### Importer et mettre à jour les films
+
+La commande `add-movies` insère ou actualise des films depuis un CSV au format de [`data/movies.csv`](./data/movies.csv) :
+
+```sh
+node src/back-end/backend-cli.ts add-movies ./data/movies.csv
+node src/back-end/backend-cli.ts --path ./data/custom-movies.sqlite add-movies ./data/movies.csv
+```
+
+Le CSV contient exactement les colonnes `id`, `title`, `original_title`, `original_language`, `overview`, `release_date`, `popularity`, `vote_average`, `vote_count`, `poster_path`, `backdrop_path`, `runtime`, `budget`, `revenue`, `genres` et `production_countries`. La casse et l'ordre des colonnes sont libres.
+
+- `genres` est une liste JSON d'identifiants TMDB, par exemple `[28,12]`. Les genres doivent déjà exister dans la base : importez-les d'abord avec `add-genres`.
+- `production_countries` est une liste JSON d'objets `{"iso_3166_1":"FR","name":"France"}`. Les pays sont créés ou actualisés.
+- Une valeur vide reste inconnue (`NULL`). Une durée, un budget ou des recettes à `0` sont considérés comme inconnus.
+- `release_date` est vide ou au format `AAAA-MM-JJ`. L'année de sortie est calculée à partir de cette date.
+
+Le CSV est validé avant l'ouverture de la base. L'import est transactionnel : un film déjà présent est actualisé (description, genres, pays et date d'observation) sans doublon ni impact sur les autres films. En cas d'erreur, rien n'est enregistré.
+
 ## API locale
 
 | Méthode | Route                 | Description                                                       |

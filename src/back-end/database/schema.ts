@@ -45,6 +45,8 @@ function moviesTableSql(tableName: string): string {
     runtime INTEGER CHECK (runtime IS NULL OR runtime > 0),
     budget INTEGER CHECK (budget IS NULL OR budget > 0),
     revenue INTEGER CHECK (revenue IS NULL OR revenue > 0),
+    genres TEXT,
+    production_countries TEXT,
     first_imported_at TEXT NOT NULL,
     observed_at TEXT NOT NULL
   )`;
@@ -99,21 +101,25 @@ export function createDatabaseSchema(database: DatabaseSync): void {
         const hasReleaseYear = columns.some(
           (column) => column.name === 'release_year',
         );
+        const hasGenres = columns.some((column) => column.name === 'genres');
+        const hasProductionCountries = columns.some(
+          (column) => column.name === 'production_countries',
+        );
 
-        if (!hasReleaseYear) {
+        if (!hasReleaseYear || !hasGenres || !hasProductionCountries) {
           database.exec(moviesTableSql('movies__migration'));
           database.exec(`
             INSERT INTO movies__migration (
               tmdb_id, title, original_title, release_date, overview,
               original_language, poster_path, backdrop_path, popularity,
               vote_average, vote_count, runtime, budget, revenue,
-              first_imported_at, observed_at
+              genres, production_countries, first_imported_at, observed_at
             )
             SELECT
               tmdb_id, title, original_title, release_date, overview,
               original_language, poster_path, backdrop_path, popularity,
               vote_average, vote_count, runtime, budget, revenue,
-              first_imported_at, observed_at
+              NULL, NULL, first_imported_at, observed_at
             FROM movies;
             DROP TABLE movies;
             ALTER TABLE movies__migration RENAME TO movies;
@@ -147,98 +153,126 @@ export function openMoviesDatabase(path: string): DatabaseSync {
   }
 }
 
+function writeMovie(
+  database: DatabaseSync,
+  movie: MovieForStorage,
+  observedAt: string,
+): void {
+  database
+    .prepare(
+      `INSERT INTO movies (
+        tmdb_id, title, original_title, release_date, overview,
+        original_language, poster_path, backdrop_path, popularity,
+        vote_average, vote_count, runtime, budget, revenue,
+        genres, production_countries, first_imported_at, observed_at
+      ) VALUES (
+        $id, $title, $originalTitle, $releaseDate, $overview,
+        $originalLanguage, $posterPath, $backdropPath, $popularity,
+        $voteAverage, $voteCount, $runtime, $budget, $revenue,
+        $genres, $productionCountries, $observedAt, $observedAt
+      )
+      ON CONFLICT(tmdb_id) DO UPDATE SET
+        title = excluded.title,
+        original_title = excluded.original_title,
+        release_date = excluded.release_date,
+        overview = excluded.overview,
+        original_language = excluded.original_language,
+        poster_path = excluded.poster_path,
+        backdrop_path = excluded.backdrop_path,
+        popularity = excluded.popularity,
+        vote_average = excluded.vote_average,
+        vote_count = excluded.vote_count,
+        runtime = excluded.runtime,
+        budget = excluded.budget,
+        revenue = excluded.revenue,
+        genres = excluded.genres,
+        production_countries = excluded.production_countries,
+        observed_at = excluded.observed_at`,
+    )
+    .run({
+      $id: movie.id,
+      $title: movie.title,
+      $originalTitle: movie.originalTitle,
+      $releaseDate: movie.releaseDate,
+      $overview: movie.overview,
+      $originalLanguage: movie.originalLanguage,
+      $posterPath: movie.posterPath,
+      $backdropPath: movie.backdropPath,
+      $popularity: movie.popularity,
+      $voteAverage: movie.voteAverage,
+      $voteCount: movie.voteCount,
+      $runtime: movie.runtime,
+      $budget: movie.budget,
+      $revenue: movie.revenue,
+      $genres: JSON.stringify(movie.genres.map((genre) => genre.id)),
+      $productionCountries: JSON.stringify(
+        movie.productionCountries.map((country) => ({
+          iso_3166_1: country.code,
+          name: country.name,
+        })),
+      ),
+      $observedAt: observedAt,
+    });
+
+  const insertGenre = database.prepare(
+    `INSERT INTO genres (tmdb_id, name) VALUES ($id, $name)
+     ON CONFLICT(tmdb_id) DO UPDATE SET name = excluded.name`,
+  );
+  const insertMovieGenre = database.prepare(
+    'INSERT INTO movie_genres (movie_id, genre_id) VALUES ($movieId, $genreId)',
+  );
+  database.prepare('DELETE FROM movie_genres WHERE movie_id = ?').run(movie.id);
+  for (const genre of movie.genres) {
+    insertGenre.run({ $id: genre.id, $name: genre.name });
+    insertMovieGenre.run({ $movieId: movie.id, $genreId: genre.id });
+  }
+
+  const insertCountry = database.prepare(
+    `INSERT INTO countries (countries_id, name) VALUES ($code, $name)
+     ON CONFLICT(countries_id) DO UPDATE SET name = excluded.name`,
+  );
+  const insertMovieCountry = database.prepare(
+    `INSERT INTO movie_production_countries (movie_id, country_code)
+     VALUES ($movieId, $countryCode)`,
+  );
+  database
+    .prepare('DELETE FROM movie_production_countries WHERE movie_id = ?')
+    .run(movie.id);
+  for (const country of movie.productionCountries) {
+    insertCountry.run({ $code: country.code, $name: country.name });
+    insertMovieCountry.run({
+      $movieId: movie.id,
+      $countryCode: country.code,
+    });
+  }
+}
+
+export function upsertMovies(
+  database: DatabaseSync,
+  movies: Iterable<MovieForStorage>,
+  observedAt = new Date().toISOString(),
+): number {
+  const uniqueMovies = new Map<number, MovieForStorage>();
+  for (const movie of movies) uniqueMovies.set(movie.id, movie);
+  if (uniqueMovies.size === 0) return 0;
+
+  database.exec('BEGIN IMMEDIATE');
+  try {
+    for (const movie of uniqueMovies.values()) {
+      writeMovie(database, movie, observedAt);
+    }
+    database.exec('COMMIT');
+    return uniqueMovies.size;
+  } catch (error) {
+    database.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 export function upsertMovie(
   database: DatabaseSync,
   movie: MovieForStorage,
   observedAt = new Date().toISOString(),
 ): void {
-  database.exec('BEGIN IMMEDIATE');
-
-  try {
-    database
-      .prepare(
-        `INSERT INTO movies (
-          tmdb_id, title, original_title, release_date, overview,
-          original_language, poster_path, backdrop_path, popularity,
-          vote_average, vote_count, runtime, budget, revenue,
-          first_imported_at, observed_at
-        ) VALUES (
-          $id, $title, $originalTitle, $releaseDate, $overview,
-          $originalLanguage, $posterPath, $backdropPath, $popularity,
-          $voteAverage, $voteCount, $runtime, $budget, $revenue,
-          $observedAt, $observedAt
-        )
-        ON CONFLICT(tmdb_id) DO UPDATE SET
-          title = excluded.title,
-          original_title = excluded.original_title,
-          release_date = excluded.release_date,
-          overview = excluded.overview,
-          original_language = excluded.original_language,
-          poster_path = excluded.poster_path,
-          backdrop_path = excluded.backdrop_path,
-          popularity = excluded.popularity,
-          vote_average = excluded.vote_average,
-          vote_count = excluded.vote_count,
-          runtime = excluded.runtime,
-          budget = excluded.budget,
-          revenue = excluded.revenue,
-          observed_at = excluded.observed_at`,
-      )
-      .run({
-        $id: movie.id,
-        $title: movie.title,
-        $originalTitle: movie.originalTitle,
-        $releaseDate: movie.releaseDate,
-        $overview: movie.overview,
-        $originalLanguage: movie.originalLanguage,
-        $posterPath: movie.posterPath,
-        $backdropPath: movie.backdropPath,
-        $popularity: movie.popularity,
-        $voteAverage: movie.voteAverage,
-        $voteCount: movie.voteCount,
-        $runtime: movie.runtime,
-        $budget: movie.budget,
-        $revenue: movie.revenue,
-        $observedAt: observedAt,
-      });
-
-    const insertGenre = database.prepare(
-      `INSERT INTO genres (tmdb_id, name) VALUES ($id, $name)
-       ON CONFLICT(tmdb_id) DO UPDATE SET name = excluded.name`,
-    );
-    const insertMovieGenre = database.prepare(
-      'INSERT INTO movie_genres (movie_id, genre_id) VALUES ($movieId, $genreId)',
-    );
-    database
-      .prepare('DELETE FROM movie_genres WHERE movie_id = ?')
-      .run(movie.id);
-    for (const genre of movie.genres) {
-      insertGenre.run({ $id: genre.id, $name: genre.name });
-      insertMovieGenre.run({ $movieId: movie.id, $genreId: genre.id });
-    }
-
-    const insertCountry = database.prepare(
-      `INSERT INTO countries (countries_id, name) VALUES ($code, $name)
-       ON CONFLICT(countries_id) DO UPDATE SET name = excluded.name`,
-    );
-    const insertMovieCountry = database.prepare(
-      `INSERT INTO movie_production_countries (movie_id, country_code)
-       VALUES ($movieId, $countryCode)`,
-    );
-    database
-      .prepare('DELETE FROM movie_production_countries WHERE movie_id = ?')
-      .run(movie.id);
-    for (const country of movie.productionCountries) {
-      insertCountry.run({ $code: country.code, $name: country.name });
-      insertMovieCountry.run({
-        $movieId: movie.id,
-        $countryCode: country.code,
-      });
-    }
-
-    database.exec('COMMIT');
-  } catch (error) {
-    database.exec('ROLLBACK');
-    throw error;
-  }
+  upsertMovies(database, [movie], observedAt);
 }

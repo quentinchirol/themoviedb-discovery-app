@@ -7,6 +7,11 @@ import {
   cleanUnusedCountries,
   upsertCountries,
 } from './database/country-repository.ts';
+import { syncMoviesFromDiscover } from './database/movie.ts';
+import {
+  parseMoviesCsv,
+  upsertMoviesFromCsvRecords,
+} from './database/movie-csv.ts';
 import { openMoviesDatabase } from './database/schema.ts';
 import { parseGenresCsv } from './database/genre-csv-parser.ts';
 import {
@@ -57,6 +62,33 @@ export function removeUnusedCountries(path: string): {
   }
 }
 
+export async function importMovies(
+  year: string,
+  databaseFile: string,
+  csvFile: string,
+  maxPages: number,
+  accessToken: string,
+  fetcher: typeof fetch = fetch,
+): Promise<{ databasePath: string; csvPath: string; movieCount: number }> {
+  const databasePath = resolve(databaseFile);
+  const csvPath = resolve(csvFile);
+  const database = openMoviesDatabase(databasePath);
+
+  try {
+    const movieCount = await syncMoviesFromDiscover({
+      database,
+      year,
+      accessToken,
+      csvPath,
+      maxPages,
+      fetcher,
+    });
+    return { databasePath, csvPath, movieCount };
+  } finally {
+    database.close();
+  }
+}
+
 export function addGenresFromCsv(
   csvPath: string,
   path = defaultDatabasePath,
@@ -86,6 +118,24 @@ export function cleanGenresFromDatabase(path = defaultDatabasePath): {
   try {
     return {
       deletedCount: cleanUnusedGenres(database),
+      databasePath,
+    };
+  } finally {
+    database.close();
+  }
+}
+
+export function addMoviesFromCsv(
+  csvPath: string,
+  path = defaultDatabasePath,
+): { importedCount: number; databasePath: string } {
+  const records = parseMoviesCsv(readFileSync(csvPath, 'utf8'));
+  const databasePath = resolve(path);
+  const database = openMoviesDatabase(databasePath);
+
+  try {
+    return {
+      importedCount: upsertMoviesFromCsvRecords(database, records),
       databasePath,
     };
   } finally {
@@ -150,6 +200,41 @@ export function createProgram(): Command {
       );
     });
 
+  program
+    .command('add-movies')
+    .description('Import or update movies from a CSV file.')
+    .argument('<csv-file>', 'CSV file using the data/movies.csv columns')
+    .action((csvFile: string) => {
+      const { path } = program.opts<{ path: string }>();
+      const { importedCount, databasePath } = addMoviesFromCsv(csvFile, path);
+      console.log(
+        `Imported ${importedCount} ${importedCount === 1 ? 'movie' : 'movies'} into ${databasePath}`,
+      );
+    });
+
+  program
+    .command('sync-movies')
+    .description(
+      'Fetch movies from TMDB Discover and update the CSV and SQLite database.',
+    )
+    .argument('<year>', 'release year to discover')
+    .option('--csv <path>', 'CSV output path', 'data/movies.csv')
+    .option('--pages <count>', 'maximum Discover pages to fetch', '1')
+    .action(async (year: string, options: { csv: string; pages: string }) => {
+      const { path } = program.opts<{ path: string }>();
+      const { tmdbAccessToken } = await import('./utils/config.ts');
+      const result = await importMovies(
+        year,
+        path,
+        options.csv,
+        Number(options.pages),
+        tmdbAccessToken!,
+      );
+      console.log(
+        `Synchronized ${result.movieCount} movies into ${result.csvPath} and ${result.databasePath}`,
+      );
+    });
+
   return program;
 }
 
@@ -157,5 +242,5 @@ if (
   process.argv[1] &&
   pathToFileURL(resolve(process.argv[1])).href === import.meta.url
 ) {
-  createProgram().parse(process.argv);
+  await createProgram().parseAsync(process.argv);
 }
