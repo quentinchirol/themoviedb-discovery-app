@@ -201,6 +201,20 @@ Les widgets sont dans `src/front-end/components/widgets/`. Ils s'appuient sur `S
 
 `BestRatedGenreWidget` (« Meilleure note ») reçoit `status`, `genreName` (genre ayant la meilleure note moyenne, `null` si aucun genre n'est noté), `averageRating` et un `errorMessage` facultatif. `averageRating` est explicitement une **moyenne simple** des notes valides du genre, distincte de la note pondérée (DASHBOARD-24), calculée en amont. Elle est affichée avec deux décimales et l'échelle `/ 10` (par exemple « 7,41 / 10 »). Un genre sans note valide affiche « Aucune note valide », jamais 0. Le formatage des notes sur 10 est partagé avec « Note moyenne » dans `rating.ts`. Storybook présente le cas nominal (Animation, 7,41 / 10), un genre sans note, un nom long, chargement et erreur sous « Widgets / Meilleure note par genre ».
 
+#### Règle de la note pondérée
+
+Le widget « Meilleure note pondérée » utilise une moyenne bayésienne (méthode du classement IMDb), choix validé pour le projet le 29/11/2026 :
+
+- **Formule** : note pondérée = (v / (v + m)) × R + (m / (v + m)) × C
+  - R : note moyenne simple du genre ;
+  - v : nombre total de votes des films du genre ;
+  - C : note moyenne de l'ensemble du catalogue ;
+  - m : nombre minimal de votes, fixé à **1 000**.
+- **Éligibilité** : seuls les genres ayant au moins une note valide sont classés.
+- Le calcul et le classement sont faits en amont ; le widget affiche la valeur fournie sans appliquer de pondération.
+
+`WeightedRatedGenreWidget` (« Meilleure note pondérée ») reçoit `status`, `genreName` (genre ayant la meilleure note pondérée, `null` si aucun genre n'est éligible), `weightedRating` et un `errorMessage` facultatif. La note est affichée avec deux décimales et l'échelle `/ 10` (par exemple « 7,68 / 10 ») ; une note inconnue affiche « Note pondérée inconnue », jamais 0. Storybook présente le cas nominal (Animation, 7,68 / 10), une note pondérée inconnue, aucun genre éligible, chargement et erreur sous « Widgets / Meilleure note pondérée par genre ».
+
 #### Cartes de film
 
 Les cartes qui mettent un film en avant s'appuient sur `MovieHighlightWidget`. Il partage avec `StatWidget` le cadre commun `WidgetFrame` (libellé, chargement, erreur, absence de données) et affiche l'affiche, le titre, l'année et un indicateur :
