@@ -21,7 +21,8 @@ const roiFormatter = new Intl.NumberFormat('fr-FR', {
  */
 export function formatRoi(roi: number | null | undefined): string | null {
   if (typeof roi !== 'number' || !Number.isFinite(roi)) return null;
-  return roiFormatter.format(roi);
+  // Normalize -0 so that a break-even ROI is never displayed as "-0,00".
+  return roiFormatter.format(roi === 0 ? 0 : roi);
 }
 
 /** Unit displayed after a formatted ROI. */
