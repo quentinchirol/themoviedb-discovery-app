@@ -1,3 +1,4 @@
+import { formatMovieCount } from '../movie-count';
 import StatWidget, { type WidgetStatus } from '../StatWidget/StatWidget';
 
 export interface TopCountryWidgetProps {
@@ -16,19 +17,6 @@ export interface TopCountryWidgetProps {
   movieCount?: number | null;
   /** Optional message replacing the default error message. */
   errorMessage?: string;
-}
-
-const numberFormatter = new Intl.NumberFormat('fr-FR');
-
-function formatMovieCount(movieCount: number | null | undefined) {
-  if (
-    typeof movieCount !== 'number' ||
-    !Number.isInteger(movieCount) ||
-    movieCount < 0
-  ) {
-    return undefined;
-  }
-  return `${numberFormatter.format(movieCount)} ${movieCount < 2 ? 'film' : 'films'}`;
 }
 
 /** Dashboard widget displaying the most represented production country. */
