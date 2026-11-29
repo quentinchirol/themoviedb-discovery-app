@@ -213,6 +213,16 @@ L'affiche est chargée depuis `https://image.tmdb.org/t/p/w185{posterPath}`. Une
 
 `MostPopularMovieWidget` (« Film le plus populaire ») reçoit `status`, `movie` (`{ title, releaseYear, posterPath, popularity }`, déjà sélectionné en amont, ou `null` si aucun film n'est disponible) et un `errorMessage` facultatif. `popularity` est l'indice de popularité TMDB : il est affiché avec deux décimales et le libellé « popularité » (par exemple « 1 036,49 popularité »), sans échelle `/ 10` ni mention de votes, pour ne pas le confondre avec une note ou un nombre de votes. Une valeur absente ou négative affiche « Popularité inconnue ». Storybook présente le cas nominal, une affiche absente (avec un titre long), une popularité inconnue, chargement et erreur sous « Widgets / Film le plus populaire ».
 
+#### Règle du retour sur investissement (ROI)
+
+Les widgets « Film le plus rentable » et « Film le moins rentable » utilisent la même règle, définie dans `src/front-end/components/widgets/roi.ts` (choix validé pour le projet le 29/11/2026) :
+
+- **Formule** : ROI = (recettes − budget) / budget × 100, exprimé en pourcentage.
+- **Éligibilité** : seuls les films dont le budget **et** les recettes sont connus et strictement positifs sont classés. Un montant absent ou égal à 0 est inconnu, comme dans la base SQLite.
+- Le ROI est calculé et les films sont classés en amont ; les widgets affichent seulement la valeur fournie, avec deux décimales, son signe et l'unité `% ROI`. `0` est un ROI valide ; une valeur absente affiche « ROI inconnu ».
+
+`MostProfitableMovieWidget` (« Film le plus rentable ») reçoit `status`, `movie` (`{ title, releaseYear, posterPath, roi }`, ou `null` si aucun film n'est éligible) et un `errorMessage` facultatif. Il ne calcule ni ne classe les films. Storybook présente le cas nominal (69 667,36 % ROI), une affiche absente, aucun film éligible, chargement et erreur sous « Widgets / Film le plus rentable ».
+
 ## Vérifications
 
 ```sh
