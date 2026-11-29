@@ -16,7 +16,7 @@ type TmdbDiscoverResponse = {
   total_pages: number;
 };
 
-type TmdbMovieDetailsForStorage = {
+export type TmdbMovieDetailsForStorage = {
   id: number;
   title: string;
   original_title: string;
@@ -69,7 +69,7 @@ function nullablePositiveNumber(value: number | null | undefined) {
   return value && value > 0 ? value : null;
 }
 
-function toMovieForStorage(
+export function toMovieForStorage(
   details: TmdbMovieDetailsForStorage,
 ): MovieForStorage {
   return {
