@@ -133,6 +133,46 @@ Les routes des films acceptent les paramètres `language`, `page` et `region`. E
 /api/movies/popular?language=fr-FR&page=1&region=FR
 ```
 
+## Storybook
+
+[Storybook](https://storybook.js.org/) permet de visualiser les composants du front-end, en particulier les futurs widgets du tableau de bord et leurs différents états, sans lancer l'API ni l'application complète.
+
+Lancez Storybook en mode développement :
+
+```sh
+npm run storybook
+```
+
+Ouvrez ensuite [http://localhost:6006](http://localhost:6006). Le bouton « Thème » de la barre d'outils bascule entre les thèmes clair et sombre de l'application.
+
+Pour générer une version statique dans `storybook-static/` (ignoré par Git) :
+
+```sh
+npm run build-storybook
+```
+
+### Écrire une story
+
+Les stories sont placées à côté du composant, dans un fichier `*.stories.tsx` sous `src/front-end/`. Chaque export décrit un état du composant. Exemple avec la page du tableau de bord :
+
+```tsx
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import DashboardPage from './DashboardPage';
+
+const meta = {
+  title: 'Pages/DashboardPage',
+  component: DashboardPage,
+} satisfies Meta<typeof DashboardPage>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const WithoutWidgets: Story = {};
+```
+
+Pour un widget, ajoutez un export par état à visualiser (chargement, erreur, données vides, données disponibles…) en renseignant ses `args`. Les styles globaux (`global.css`, `app.css`) sont chargés automatiquement par `.storybook/preview.tsx`. Les fichiers `*.stories.tsx` sont exclus de la couverture des tests.
+
 ## Vérifications
 
 ```sh
