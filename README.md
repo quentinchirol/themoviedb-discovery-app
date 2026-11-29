@@ -177,19 +177,23 @@ Pour un widget, ajoutez un export par état à visualiser (chargement, erreur, d
 
 Les widgets sont dans `src/front-end/components/widgets/`. Ils s'appuient sur `StatWidget`, qui affiche un libellé, une valeur et son unité, et gère les états communs :
 
-| Propriété      | Type                              | Description                                                           |
-| -------------- | --------------------------------- | --------------------------------------------------------------------- |
-| `status`       | `'loading' \| 'error' \| 'ready'` | État des données.                                                     |
-| `value`        | `string \| null`                  | Valeur déjà formatée ; `null` signifie qu'aucune valeur n'est connue. |
-| `unit`         | `string`                          | Unité affichée après la valeur (`films`, `min`…).                     |
-| `emptyMessage` | `string`                          | Message affiché quand les données sont prêtes mais sans valeur.       |
-| `errorMessage` | `string`                          | Message d'erreur (par défaut « Impossible de charger les données. »). |
+| Propriété      | Type                              | Description                                                            |
+| -------------- | --------------------------------- | ---------------------------------------------------------------------- |
+| `status`       | `'loading' \| 'error' \| 'ready'` | État des données.                                                      |
+| `value`        | `string \| null`                  | Valeur déjà formatée ; `null` signifie qu'aucune valeur n'est connue.  |
+| `unit`         | `string`                          | Unité affichée après la valeur (`films`, `min`…).                      |
+| `detail`       | `string`                          | Ligne secondaire facultative sous la valeur (par exemple un effectif). |
+| `textValue`    | `boolean`                         | Affiche la valeur comme un texte (un nom) plutôt qu'un grand nombre.   |
+| `emptyMessage` | `string`                          | Message affiché quand les données sont prêtes mais sans valeur.        |
+| `errorMessage` | `string`                          | Message d'erreur (par défaut « Impossible de charger les données. »).  |
 
 `MoviesCountWidget` (« Films en base ») reçoit `status`, `count` (nombre de films, `null` si inconnu) et un `errorMessage` facultatif. Le nombre est formaté en français ; `0` est une valeur valide, distincte d'un nombre inconnu. Ses états (nominal, un film, base vide, nombre inconnu, chargement, erreur) sont visibles dans Storybook sous « Widgets / Films en base ».
 
 `AverageRuntimeWidget` (« Durée moyenne ») reçoit `status`, `averageRuntime` (durée moyenne en minutes, déjà calculée sur les seules durées valides, ou `null` si aucune durée n'est connue) et un `errorMessage` facultatif. La valeur est arrondie à la minute et suivie de l'unité `min` ; une valeur absente, nulle ou négative affiche « Aucune durée connue » au lieu de 0. Storybook présente les états nominal (107 min), sans données, chargement, erreur et affichage étroit (mobile) sous « Widgets / Durée moyenne ».
 
 `AverageRatingWidget` (« Note moyenne ») reçoit `status`, `averageRating` et un `errorMessage` facultatif. `averageRating` est la **moyenne simple** (non pondérée) des notes, entre 0 et 10, calculée en amont sur l'ensemble du catalogue : le composant ne calcule rien, en particulier pas une moyenne sur une seule page de films. La valeur est affichée au format français avec deux décimales et l'échelle `/ 10` (par exemple « 6,78 / 10 »). `0` est une note valide (« 0,00 / 10 »), distincte d'une absence de note (`null`), qui affiche « Aucune note disponible ». Storybook présente les états nominal, note nulle, sans notes, chargement et erreur sous « Widgets / Note moyenne ».
+
+`TopCountryWidget` (« Pays le plus représenté ») reçoit `status`, `countryName` (nom du pays fourni, `null` si aucun pays de production n'est connu), `movieCount` (nombre de films de ce pays, déjà calculé en amont) et un `errorMessage` facultatif. Le composant ne recompte pas les coproductions : il affiche l'effectif fourni, au format français avec l'unité `film` ou `films`. Les noms longs passent à la ligne pour rester lisibles. Storybook présente le cas nominal (United States of America, 725 films), un nom long, aucun pays connu, chargement et erreur sous « Widgets / Pays le plus représenté ».
 
 ## Vérifications
 
