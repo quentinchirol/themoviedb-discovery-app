@@ -187,6 +187,8 @@ Les widgets sont dans `src/front-end/components/widgets/`. Ils s'appuient sur `S
 
 `MoviesCountWidget` (« Films en base ») reçoit `status`, `count` (nombre de films, `null` si inconnu) et un `errorMessage` facultatif. Le nombre est formaté en français ; `0` est une valeur valide, distincte d'un nombre inconnu. Ses états (nominal, un film, base vide, nombre inconnu, chargement, erreur) sont visibles dans Storybook sous « Widgets / Films en base ».
 
+`AverageRuntimeWidget` (« Durée moyenne ») reçoit `status`, `averageRuntime` (durée moyenne en minutes, déjà calculée sur les seules durées valides, ou `null` si aucune durée n'est connue) et un `errorMessage` facultatif. La valeur est arrondie à la minute et suivie de l'unité `min` ; une valeur absente, nulle ou négative affiche « Aucune durée connue » au lieu de 0. Storybook présente les états nominal (107 min), sans données, chargement, erreur et affichage étroit (mobile) sous « Widgets / Durée moyenne ».
+
 ## Vérifications
 
 ```sh
