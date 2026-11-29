@@ -82,6 +82,24 @@ node src/back-end/backend-cli.ts --path ./data/custom-movies.sqlite clean-genres
 
 Les commandes affichent le nombre de genres importés ou supprimés et le chemin de la base utilisée. Les genres liés à un film sont conservés.
 
+### Importer et nettoyer les pays
+
+Importez ou actualisez les pays depuis un CSV avec exactement les colonnes `code` et `name` :
+
+```sh
+node src/back-end/backend-cli.ts add-countries ./data/countries.csv
+node src/back-end/backend-cli.ts --path ./data/custom-movies.sqlite add-countries ./data/countries.csv
+```
+
+Supprimez uniquement les pays qui ne sont associés à aucun film :
+
+```sh
+node src/back-end/backend-cli.ts clean-countries
+node src/back-end/backend-cli.ts --path ./data/custom-movies.sqlite clean-countries
+```
+
+Un fichier CSV d'exemple est disponible dans [data/countries.csv](./data/countries.csv).
+
 ## API locale
 
 | Méthode | Route                 | Description                                                       |
