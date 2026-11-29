@@ -211,6 +211,8 @@ L'affiche est chargée depuis `https://image.tmdb.org/t/p/w185{posterPath}`. Une
 
 `TopRatedMovieWidget` (« Film le mieux noté ») reçoit `status`, `movie` (`{ title, releaseYear, posterPath, rating }`, déjà sélectionné en amont, ou `null` si aucun film n'est noté) et un `errorMessage` facultatif. La note est affichée avec une décimale et l'échelle `/ 10` (par exemple « 9,1 / 10 ») ; une note absente ou hors de 0 à 10 affiche « Note inconnue ». Storybook présente le cas nominal, une affiche absente (avec un titre long et une année inconnue), aucun film noté, chargement et erreur sous « Widgets / Film le mieux noté ».
 
+`MostPopularMovieWidget` (« Film le plus populaire ») reçoit `status`, `movie` (`{ title, releaseYear, posterPath, popularity }`, déjà sélectionné en amont, ou `null` si aucun film n'est disponible) et un `errorMessage` facultatif. `popularity` est l'indice de popularité TMDB : il est affiché avec deux décimales et le libellé « popularité » (par exemple « 1 036,49 popularité »), sans échelle `/ 10` ni mention de votes, pour ne pas le confondre avec une note ou un nombre de votes. Une valeur absente ou négative affiche « Popularité inconnue ». Storybook présente le cas nominal, une affiche absente (avec un titre long), une popularité inconnue, chargement et erreur sous « Widgets / Film le plus populaire ».
+
 ## Vérifications
 
 ```sh
