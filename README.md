@@ -199,6 +199,8 @@ Les widgets sont dans `src/front-end/components/widgets/`. Ils s'appuient sur `S
 
 `DominantGenreWidget` (« Genre dominant ») reçoit `status`, `genreName` (genre le plus présent, `null` si aucun genre n'est connu), `movieCount` (nombre de films de ce genre, calculé en amont) et un `errorMessage` facultatif. Le composant ne recompte pas les films multigenres : il affiche l'effectif fourni, au format français avec l'unité `film` ou `films` (formatage partagé avec « Pays le plus représenté » dans `movie-count.ts`). Les noms longs passent à la ligne. Storybook présente le cas nominal (Drame, 322 films), un nom long, aucun genre connu, chargement et erreur sous « Widgets / Genre dominant ».
 
+`BestRatedGenreWidget` (« Meilleure note ») reçoit `status`, `genreName` (genre ayant la meilleure note moyenne, `null` si aucun genre n'est noté), `averageRating` et un `errorMessage` facultatif. `averageRating` est explicitement une **moyenne simple** des notes valides du genre, distincte de la note pondérée (DASHBOARD-24), calculée en amont. Elle est affichée avec deux décimales et l'échelle `/ 10` (par exemple « 7,41 / 10 »). Un genre sans note valide affiche « Aucune note valide », jamais 0. Le formatage des notes sur 10 est partagé avec « Note moyenne » dans `rating.ts`. Storybook présente le cas nominal (Animation, 7,41 / 10), un genre sans note, un nom long, chargement et erreur sous « Widgets / Meilleure note par genre ».
+
 #### Cartes de film
 
 Les cartes qui mettent un film en avant s'appuient sur `MovieHighlightWidget`. Il partage avec `StatWidget` le cadre commun `WidgetFrame` (libellé, chargement, erreur, absence de données) et affiche l'affiche, le titre, l'année et un indicateur :
