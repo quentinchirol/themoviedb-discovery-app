@@ -7,11 +7,11 @@ import DashboardPage from './DashboardPage';
 afterEach(cleanup);
 
 describe('DashboardPage', () => {
-  it('renders the movies dashboard page without any widget', () => {
+  it('renders the movies dashboard with all its widgets', () => {
     // Arrange and act: render the page.
     render(<DashboardPage />);
 
-    // Assert: the page title and its empty widgets area are displayed.
+    // Assert: the title, the demo notice and the twelve widgets are displayed.
     expect(screen.getByRole('main')).toBeTruthy();
     expect(
       screen.getByRole('heading', {
@@ -19,10 +19,14 @@ describe('DashboardPage', () => {
         name: 'Tableau de bord des films',
       }),
     ).toBeTruthy();
-    const widgetsSection = screen.getByRole('region', { name: 'Widgets' });
-    expect(widgetsSection).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toContain(
-      "Aucun widget n'est encore configuré.",
+    expect(screen.getByRole('note').textContent).toContain(
+      'Données de démonstration',
     );
+    for (const group of ['Catalogue', 'Films remarquables', 'Genres']) {
+      expect(screen.getByRole('region', { name: group })).toBeTruthy();
+    }
+    expect(screen.getAllByRole('article')).toHaveLength(12);
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

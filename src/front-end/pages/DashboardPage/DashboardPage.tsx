@@ -1,3 +1,5 @@
+import DashboardWidgets from '../../components/DashboardWidgets/DashboardWidgets';
+import { dashboardDemoStats } from '../../components/DashboardWidgets/dashboard-demo-stats';
 import './DashboardPage.css';
 
 export default function DashboardPage() {
@@ -13,21 +15,12 @@ export default function DashboardPage() {
         </p>
       </header>
 
-      <section
-        className="dashboard-widgets"
-        aria-labelledby="dashboard-widgets-title"
-      >
-        <h2 id="dashboard-widgets-title">Widgets</h2>
-        <div className="dashboard-empty" role="status">
-          <p className="dashboard-empty-title">
-            Aucun widget n'est encore configuré.
-          </p>
-          <p>
-            Les indicateurs du tableau de bord apparaîtront ici dès qu'ils
-            seront disponibles.
-          </p>
-        </div>
-      </section>
+      <p className="dashboard-notice" role="note">
+        Données de démonstration : les indicateurs seront calculés à partir de
+        la base des films dans une prochaine version.
+      </p>
+
+      <DashboardWidgets status="ready" stats={dashboardDemoStats} />
     </main>
   );
 }

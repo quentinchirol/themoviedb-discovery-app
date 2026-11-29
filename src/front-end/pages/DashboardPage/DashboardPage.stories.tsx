@@ -10,4 +10,4 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const WithoutWidgets: Story = {};
+export const WithWidgets: Story = {};

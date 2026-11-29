@@ -6,7 +6,7 @@ Application web de découverte de films qui s'appuie sur l'API de [The Movie Dat
 
 - Liste des films populaires, avec pagination et paramètres de langue et de région.
 - Fiche détaillée pour chaque film.
-- Page « Tableau de bord » des films (`/dashboard`), accessible depuis la navigation ; aucun widget n'y est encore configuré.
+- Page « Tableau de bord » des films (`/dashboard`), accessible depuis la navigation : 12 widgets regroupés en trois sections (Catalogue, Films remarquables, Genres), alimentés pour l'instant par des données de démonstration.
 - Pages « À propos » et « Page introuvable ».
 - Thème clair ou sombre, conservé dans le navigateur.
 - API Express intermédiaire pour appeler TMDB sans exposer le jeton dans le navigateur.
@@ -172,6 +172,16 @@ export const WithoutWidgets: Story = {};
 ```
 
 Pour un widget, ajoutez un export par état à visualiser (chargement, erreur, données vides, données disponibles…) en renseignant ses `args`. Les styles globaux (`global.css`, `app.css`) sont chargés automatiquement par `.storybook/preview.tsx`. Les fichiers `*.stories.tsx` sont exclus de la couverture des tests.
+
+### Page du tableau de bord
+
+`DashboardWidgets` (`src/front-end/components/DashboardWidgets/`) dispose les 12 widgets dans une grille responsive, en trois sections :
+
+- **Catalogue** : Films en base, Durée moyenne, Note moyenne, Pays le plus représenté ;
+- **Films remarquables** : Film le mieux noté, Film le plus populaire, Film le plus rentable, Film le moins rentable ;
+- **Genres** : Genres représentés, Genre dominant, Meilleure note, Meilleure note pondérée.
+
+Il reçoit un `status` commun (`loading`, `error` ou `ready`), transmis à tous les widgets, et un objet `stats` (`DashboardStats`) contenant chaque indicateur déjà calculé ; une valeur `null` affiche le message d'absence de données du widget concerné. Aucune API ne fournit encore ces indicateurs : la page `/dashboard` affiche les valeurs de `dashboard-demo-stats.ts`, signalées par un bandeau « Données de démonstration ». Storybook présente la grille complète (nominal, sans données, chargement, erreur) sous « Dashboard / Tous les widgets ».
 
 ### Widgets du tableau de bord
 
