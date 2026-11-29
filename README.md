@@ -46,7 +46,7 @@ Le serveur Express écoute sur le port `3000`. Vite sert l'interface sur le port
 
 ## Base de données SQLite
 
-Initialisez une base SQLite vide avec son chemin par défaut (`data/database.sqlite`) :
+Initialisez le schéma SQLite avec son chemin par défaut (`data/database.sqlite`) :
 
 ```sh
 node src/back-end/backend-cli.ts

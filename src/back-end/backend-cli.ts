@@ -8,6 +8,11 @@ import {
   upsertCountries,
 } from './database/country-repository.ts';
 import { openMoviesDatabase } from './database/schema.ts';
+import { parseGenresCsv } from './database/genre-csv-parser.ts';
+import {
+  cleanUnusedGenres,
+  upsertGenres,
+} from './database/genre-repository.ts';
 
 const defaultDatabasePath = 'data/database.sqlite';
 
@@ -91,5 +96,5 @@ if (
   process.argv[1] &&
   pathToFileURL(resolve(process.argv[1])).href === import.meta.url
 ) {
-  program.parse(process.argv);
+  createProgram().parse(process.argv);
 }
