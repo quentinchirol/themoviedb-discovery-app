@@ -38,7 +38,20 @@
   line-height: 1.1;
 }
 
+.stat-widget-text {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  hyphens: auto;
+}
+
 .stat-widget-unit {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.stat-widget-detail {
+  margin: 0;
   color: var(--text-secondary);
   font-size: 1rem;
   font-weight: 600;

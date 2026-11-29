@@ -39,6 +39,37 @@ describe('StatWidget', () => {
     expect(widget.textContent).toBe('Genre dominantDrame');
   });
 
+  it('renders a detail line under the value', () => {
+    render(
+      <StatWidget
+        title="Pays le plus représenté"
+        status="ready"
+        value="France"
+        detail="42 films"
+        emptyMessage="Aucun pays"
+      />,
+    );
+
+    expect(screen.getByText('France').className).toBe('stat-widget-number');
+    expect(screen.getByText('42 films')).toBeTruthy();
+  });
+
+  it('styles a text value differently from a number', () => {
+    render(
+      <StatWidget
+        title="Genre dominant"
+        status="ready"
+        value="Drame"
+        textValue
+        emptyMessage="Aucun genre"
+      />,
+    );
+
+    expect(screen.getByText('Drame').className).toBe(
+      'stat-widget-number stat-widget-text',
+    );
+  });
+
   it('renders the empty message when no value is known', () => {
     render(
       <StatWidget
