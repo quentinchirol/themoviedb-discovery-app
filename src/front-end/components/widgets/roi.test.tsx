@@ -5,6 +5,7 @@ describe('formatRoi', () => {
   it.each([
     [69667.36, /^69\s667,36$/],
     [0, /^0,00$/],
+    [-0, /^0,00$/],
     [-100, /^[-−]100,00$/],
     [12.345, /^12,3[45]$/],
   ])('formats %s with two decimals and its sign', (roi, expected) => {
