@@ -174,6 +174,27 @@ describe('SQLite movie dashboard schema', () => {
     }
   });
 
+  it('stores raw CSV movie payloads for genres and production countries', () => {
+    const database = createTestDatabase();
+    try {
+      upsertMovie(database, movie, '2024-01-01T00:00:00.000Z');
+
+      expect(
+        database
+          .prepare(
+            'SELECT genres, production_countries FROM movies WHERE tmdb_id = 101',
+          )
+          .get(),
+      ).toEqual({
+        genres: '[18,12]',
+        production_countries:
+          '[{"iso_3166_1":"FR","name":"France"},{"iso_3166_1":"BE","name":"Belgique"}]',
+      });
+    } finally {
+      database.close();
+    }
+  });
+
   it('migrates an existing database while preserving its movies and relationships', () => {
     const database = new DatabaseSync(':memory:');
     try {
@@ -199,7 +220,7 @@ describe('SQLite movie dashboard schema', () => {
         );
         CREATE TABLE genres (tmdb_id INTEGER PRIMARY KEY, name TEXT NOT NULL);
         CREATE TABLE countries (
-          iso_3166_1 TEXT PRIMARY KEY,
+          countries_id TEXT PRIMARY KEY,
           name TEXT NOT NULL
         );
         CREATE TABLE movie_genres (
@@ -209,7 +230,7 @@ describe('SQLite movie dashboard schema', () => {
         );
         CREATE TABLE movie_production_countries (
           movie_id INTEGER NOT NULL REFERENCES movies(tmdb_id) ON DELETE CASCADE,
-          country_code TEXT NOT NULL REFERENCES countries(iso_3166_1) ON DELETE RESTRICT,
+          country_code TEXT NOT NULL REFERENCES countries(countries_id) ON DELETE RESTRICT,
           PRIMARY KEY (movie_id, country_code)
         );
         INSERT INTO movies (
