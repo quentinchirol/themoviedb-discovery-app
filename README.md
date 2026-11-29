@@ -223,6 +223,8 @@ Les widgets « Film le plus rentable » et « Film le moins rentable » utilisen
 
 `MostProfitableMovieWidget` (« Film le plus rentable ») reçoit `status`, `movie` (`{ title, releaseYear, posterPath, roi }`, ou `null` si aucun film n'est éligible) et un `errorMessage` facultatif. Il ne calcule ni ne classe les films. Storybook présente le cas nominal (69 667,36 % ROI), une affiche absente, aucun film éligible, chargement et erreur sous « Widgets / Film le plus rentable ».
 
+`LeastProfitableMovieWidget` (« Film le moins rentable ») reçoit les mêmes propriétés : `status`, `movie` (`{ title, releaseYear, posterPath, roi }`, ou `null` si aucun film n'est éligible) et un `errorMessage` facultatif. Il applique la même règle de ROI et conserve le signe négatif (par exemple « -100,00 % ROI » pour une perte totale). Un ROI nul est valide (« 0,00 % ROI », jamais « -0,00 ») et reste distinct d'un ROI inconnu. Storybook présente un ROI de -100 %, un ROI nul, un ROI inconnu, une affiche absente, chargement et erreur sous « Widgets / Film le moins rentable ».
+
 ## Vérifications
 
 ```sh
