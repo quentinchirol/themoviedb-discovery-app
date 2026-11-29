@@ -63,7 +63,7 @@
     "vitest": "^5.0.5"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx,json,css,html,md,yml,yaml}": "npm run fmt",
+    "*.{js,jsx,ts,tsx,json,css,html,md,yml,yaml}": "oxfmt --no-error-on-unmatched-pattern",
     "*.{js,jsx,ts,tsx}": "npm run lint:fix"
   }
 }
