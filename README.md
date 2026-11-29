@@ -189,6 +189,8 @@ Les widgets sont dans `src/front-end/components/widgets/`. Ils s'appuient sur `S
 
 `AverageRuntimeWidget` (« Durée moyenne ») reçoit `status`, `averageRuntime` (durée moyenne en minutes, déjà calculée sur les seules durées valides, ou `null` si aucune durée n'est connue) et un `errorMessage` facultatif. La valeur est arrondie à la minute et suivie de l'unité `min` ; une valeur absente, nulle ou négative affiche « Aucune durée connue » au lieu de 0. Storybook présente les états nominal (107 min), sans données, chargement, erreur et affichage étroit (mobile) sous « Widgets / Durée moyenne ».
 
+`AverageRatingWidget` (« Note moyenne ») reçoit `status`, `averageRating` et un `errorMessage` facultatif. `averageRating` est la **moyenne simple** (non pondérée) des notes, entre 0 et 10, calculée en amont sur l'ensemble du catalogue : le composant ne calcule rien, en particulier pas une moyenne sur une seule page de films. La valeur est affichée au format français avec deux décimales et l'échelle `/ 10` (par exemple « 6,78 / 10 »). `0` est une note valide (« 0,00 / 10 »), distincte d'une absence de note (`null`), qui affiche « Aucune note disponible ». Storybook présente les états nominal, note nulle, sans notes, chargement et erreur sous « Widgets / Note moyenne ».
+
 ## Vérifications
 
 ```sh
