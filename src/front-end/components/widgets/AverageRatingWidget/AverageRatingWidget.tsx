@@ -1,3 +1,4 @@
+import { formatRating, RATING_SCALE } from '../rating';
 import StatWidget, { type WidgetStatus } from '../StatWidget/StatWidget';
 
 export interface AverageRatingWidgetProps {
@@ -13,30 +14,19 @@ export interface AverageRatingWidgetProps {
   errorMessage?: string;
 }
 
-const ratingFormatter = new Intl.NumberFormat('fr-FR', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
 /** Dashboard widget displaying the simple average rating of the movies. */
 export default function AverageRatingWidget({
   status,
   averageRating,
   errorMessage,
 }: AverageRatingWidgetProps) {
-  const hasValue =
-    typeof averageRating === 'number' &&
-    Number.isFinite(averageRating) &&
-    averageRating >= 0 &&
-    averageRating <= 10;
-
   return (
     <StatWidget
       title="Note moyenne"
       subtitle="Moyenne simple, non pondérée"
       status={status}
-      value={hasValue ? ratingFormatter.format(averageRating) : null}
-      unit="/ 10"
+      value={formatRating(averageRating)}
+      unit={RATING_SCALE}
       emptyMessage="Aucune note disponible"
       errorMessage={errorMessage}
     />
