@@ -195,6 +195,8 @@ Les widgets sont dans `src/front-end/components/widgets/`. Ils s'appuient sur `S
 
 `TopCountryWidget` (« Pays le plus représenté ») reçoit `status`, `countryName` (nom du pays fourni, `null` si aucun pays de production n'est connu), `movieCount` (nombre de films de ce pays, déjà calculé en amont) et un `errorMessage` facultatif. Le composant ne recompte pas les coproductions : il affiche l'effectif fourni, au format français avec l'unité `film` ou `films`. Les noms longs passent à la ligne pour rester lisibles. Storybook présente le cas nominal (United States of America, 725 films), un nom long, aucun pays connu, chargement et erreur sous « Widgets / Pays le plus représenté ».
 
+`GenresCountWidget` (« Genres représentés ») reçoit `status`, `genreCount` et un `errorMessage` facultatif. `genreCount` est le nombre de genres **distincts** du catalogue, calculé en amont : le composant ne compte pas les associations film-genre. Il affiche « Genres représentés », « Diversité du catalogue » et l'effectif avec l'unité `genre` ou `genres`. `0` est une valeur valide (« 0 genre »), distincte d'un effectif inconnu (`null`), qui affiche « Nombre de genres inconnu ». Storybook présente le cas nominal (19 genres), zéro genre, effectif inconnu, chargement, erreur et un affichage étroit (mobile) sous « Widgets / Genres représentés ».
+
 #### Cartes de film
 
 Les cartes qui mettent un film en avant s'appuient sur `MovieHighlightWidget`. Il partage avec `StatWidget` le cadre commun `WidgetFrame` (libellé, chargement, erreur, absence de données) et affiche l'affiche, le titre, l'année et un indicateur :
