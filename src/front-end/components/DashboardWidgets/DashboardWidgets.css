@@ -1,0 +1,30 @@
+/* Dashboard widgets layout */
+.dashboard-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.dashboard-group h2 {
+  margin: 0 0 16px;
+  color: var(--ink-strong);
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.dashboard-grid-wide {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+@media (max-width: 600px) {
+  .dashboard-grid,
+  .dashboard-grid-wide {
+    grid-template-columns: 1fr;
+  }
+}
